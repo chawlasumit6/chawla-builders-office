@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chawla Builders Office – 3D Test Fit Out Opt-1</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#e9e4dc;font-family:system-ui,-apple-system,sans-serif}
+  #ui{position:fixed;top:14px;left:14px;z-index:5;background:rgba(255,255,255,.88);backdrop-filter:blur(8px);
+      padding:12px 14px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.12);max-width:260px}
+  #ui h1{font-size:15px;margin:0 0 2px}
+  #ui p{font-size:11px;margin:0 0 10px;color:#666}
+  #ui .row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+  button{border:0;background:#2d3a4a;color:#fff;font-size:12px;padding:6px 10px;border-radius:7px;cursor:pointer}
+  button.alt{background:#c9a66b}
+  button:hover{opacity:.85}
+  .lbl{font-size:12px;font-weight:600;color:#1f2a36;background:rgba(255,255,255,.85);padding:3px 8px;
+       border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.15);white-space:nowrap;pointer-events:none}
+  #hint{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);font-size:11px;color:#555;
+        background:rgba(255,255,255,.75);padding:4px 10px;border-radius:8px}
+  @media (max-width:700px){
+    #ui{top:8px;left:8px;right:8px;max-width:none;padding:10px}
+    button{font-size:13px;padding:8px 11px}
+    .lbl{font-size:10px;padding:2px 6px}
+    #hint{white-space:nowrap}
+  }
+</style>
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js",
+ "three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="ui">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+    <h1 style="margin:0">Chawla Builders Office</h1>
+    <button id="collapse" title="Hide / show panel (H)" style="padding:3px 9px">&#8211;</button>
+  </div>
+  <div id="panel">
+  <p style="margin-top:4px">A1/7, Sector 11, Rohini<br>Interior 38'-5½" × 12'-5" (11.72 m × 3.79 m)</p>
+  <div class="row"><button id="opt" style="background:#8a3b2e;width:100%"></button></div>
+  <p id="info"></p>
+  <div class="row">
+    <button id="tour" style="background:#2e7d4f">&#9654; Walkthrough tour</button>
+    <button id="rec" style="background:#b3261e">&#9679; Record tour video</button>
+  </div>
+  <div class="row">
+    <button data-view="overview">Overview</button>
+    <button data-view="top">Plan view</button>
+    <button data-view="entry">Entrance</button>
+    <button data-view="conf">Middle</button>
+    <button data-view="cabin">Back room</button>
+  </div>
+  <div class="row">
+    <button class="alt" id="walls">Walls: cutaway</button>
+    <button class="alt" id="labels">Labels: on</button>
+    <button class="alt" id="mood">Evening</button>
+  </div>
+  </div>
+</div>
+<script>
+  (() => {
+    const p = document.getElementById('panel'), b = document.getElementById('collapse');
+    const toggle = () => { const hide = p.style.display !== 'none'; p.style.display = hide ? 'none' : '';
+      b.innerHTML = hide ? '&#9776;' : '&#8211;'; document.getElementById('hint').style.display = hide ? 'none' : ''; };
+    b.onclick = toggle;
+    addEventListener('keydown', e => { if (e.key === 'h' || e.key === 'H') toggle(); });
+    if (matchMedia('(pointer: coarse)').matches) {
+      document.getElementById('hint').textContent = 'One finger to rotate · Pinch to zoom · Two fingers to pan';
+      if (innerWidth < 700) addEventListener('DOMContentLoaded', toggle);
+    }
+  })();
+</script>
+<div id="hint">Drag to orbit · Scroll to zoom · Right-drag to pan</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+// ---- plan → world: interior 38'-5½" (11.722 m) × 12'-5" (3.785 m), per office_Layout.pdf ----
+const SX = 11.722 / (1075 - 183), SZ = 3.785 / (560 - 268), CX = 629, CZ = 414;
+const X = px => (px - CX) * SX, Z = py => (py - CZ) * SZ;
+const H = 2.8;                     // full wall height
+let wallScale = 0.45;              // cutaway default
+
+const isPhone = matchMedia('(pointer: coarse)').matches;
+const renderer = new THREE.WebGLRenderer({ antialias: !isPhone });
+renderer.setPixelRatio(Math.min(devicePixelRatio, isPhone ? 1.5 : 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+const labelR = new CSS2DRenderer();
+labelR.setSize(innerWidth, innerHeight);
+Object.assign(labelR.domElement.style, { position: 'fixed', top: 0, left: 0, pointerEvents: 'none' });
+document.body.appendChild(labelR.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xe9e4dc);
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.05, 200);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.495;
+
+// ---- lights ----
+const hemi = new THREE.HemisphereLight(0xffffff, 0xb8a990, 1.1);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff3e0, 2.2);
+sun.position.set(-6, 12, 7);
+sun.castShadow = true;
+sun.shadow.mapSize.set(isPhone ? 1024 : 2048, isPhone ? 1024 : 2048);
+Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 6, bottom: -6 });
+sun.shadow.bias = -0.0005;
+scene.add(sun);
+const warm = [];
+[[300, 380], [525, 385], [730, 430], [690, 290], [960, 470], [1010, 320], [225, 520]].forEach(([px, py]) => {
+  const l = new THREE.PointLight(0xffc27a, 0, 5, 1.6);
+  l.position.set(X(px), 2.4, Z(py)); scene.add(l); warm.push(l);
+});
+
+// ---- materials ----
+function woodTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const g = c.getContext('2d');
+  for (let i = 0; i < 8; i++) {
+    const t = 150 + Math.random() * 30;
+    g.fillStyle = `rgb(${t + 40},${t + 10},${t - 30})`; g.fillRect(0, i * 64, 512, 64);
+    for (let k = 0; k < 40; k++) {
+      g.strokeStyle = `rgba(90,60,30,${Math.random() * .12})`;
+      g.beginPath(); const y = i * 64 + Math.random() * 64; g.moveTo(0, y); g.bezierCurveTo(170, y + 4, 340, y - 4, 512, y); g.stroke();
+    }
+    g.fillStyle = 'rgba(60,40,20,.35)'; g.fillRect(0, i * 64, 512, 1.5);
+    g.fillRect(((i * 197) % 512), i * 64, 1.5, 64);
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace; t.repeat.set(4, 2); return t;
+}
+const M = {
+  floor: new THREE.MeshStandardMaterial({ map: woodTex(), roughness: .7 }),
+  tile: new THREE.MeshStandardMaterial({ color: 0xdfe3e6, roughness: .4 }),
+  wall: new THREE.MeshStandardMaterial({ color: 0xf6f2ea, roughness: .9 }),
+  wallTop: new THREE.MeshStandardMaterial({ color: 0x3b3b3b }),
+  oak: new THREE.MeshStandardMaterial({ color: 0x9c6b3f, roughness: .55 }),
+  walnut: new THREE.MeshStandardMaterial({ color: 0x5b3a22, roughness: .5 }),
+  white: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .3 }),
+  black: new THREE.MeshStandardMaterial({ color: 0x222222, roughness: .5 }),
+  steel: new THREE.MeshStandardMaterial({ color: 0xaaaaaa, metalness: .8, roughness: .3 }),
+  sofa: new THREE.MeshStandardMaterial({ color: 0x4f6d7a, roughness: .95 }),
+  sofa2: new THREE.MeshStandardMaterial({ color: 0x8a7b6a, roughness: .95 }),
+  chair: new THREE.MeshStandardMaterial({ color: 0x2f2f33, roughness: .8 }),
+  stone: new THREE.MeshStandardMaterial({ color: 0xcfc8bd, roughness: .6 }),
+  glass: new THREE.MeshPhysicalMaterial({ color: 0xbfe3ff, transmission: .9, transparent: true, opacity: .35, roughness: .05 }),
+  door: new THREE.MeshStandardMaterial({ color: 0x7a5230, roughness: .5 }),
+  leaf: new THREE.MeshStandardMaterial({ color: 0x3f7d3a, roughness: .8 }),
+  pot: new THREE.MeshStandardMaterial({ color: 0xd9d4cc, roughness: .6 }),
+};
+
+M.frost = new THREE.MeshStandardMaterial({ color: 0xeef3f5, transparent: true, opacity: .75, roughness: .9 });
+M.glow = new THREE.MeshStandardMaterial({ color: 0xf5e6c8, emissive: 0xffd9a0, emissiveIntensity: .7 });
+M.rug = new THREE.MeshStandardMaterial({ color: 0xb9a58a, roughness: 1 });
+
+let root = scene;   // current option group being built
+function boxW(x1, z1, x2, z2, h, y0, mat, parent = root) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(x2 - x1), h, Math.abs(z2 - z1)), mat);
+  m.position.set((x1 + x2) / 2, y0 + h / 2, (z1 + z2) / 2);
+  m.castShadow = m.receiveShadow = true; parent.add(m); return m;
+}
+function box(x1, y1, x2, y2, h, y0, mat, parent = root) { return boxW(X(x1), Z(y1), X(x2), Z(y2), h, y0, mat, parent); }
+// metre coords: x = 0 at entrance wall → 11.722 at balcony wall; z = 0 at top wall → 3.785 at stair-side wall
+const mx = v => v - 5.861, mz = v => v - 1.8925;
+function bm(x1, z1, x2, z2, h, y0, mat) { return boxW(mx(x1), mz(z1), mx(x2), mz(z2), h, y0, mat); }
+
+// ---- floor ----
+const floor = box(183, 268, 1075, 560, 0.02, -0.02, M.floor); floor.castShadow = false;
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: .15 }));
+ground.rotation.x = -Math.PI / 2; ground.position.y = -0.03; ground.receiveShadow = true; scene.add(ground);
+
+// ---- walls (scalable for cutaway) ----
+const wallMeshes = [];
+function wall(x1, y1, x2, y2, from = 0, to = H) {
+  const m = box(x1, y1, x2, y2, to - from, from, M.wall);
+  m.userData = { from, to }; wallMeshes.push(m);
+}
+function wallM(x1, z1, x2, z2, from = 0, to = H) {
+  const m = bm(x1, z1, x2, z2, to - from, from, M.wall);
+  m.userData = { from, to }; wallMeshes.push(m);
+}
+// outer shell (shared by both options)
+wall(165, 250, 1090, 268); wall(165, 560, 1090, 578);
+wall(165, 268, 183, 280); wall(165, 345, 183, 560); wall(165, 280, 183, 345, 2.1, H);     // main entrance
+wall(1075, 268, 1090, 375); wall(1075, 460, 1090, 560); wall(1075, 375, 1090, 460, 2.1, H); // cabin balcony door
+
+// ===== OPTION 1 (architect's Test Fit Out Opt-1) =====
+const opt1 = new THREE.Group(); scene.add(opt1); root = opt1;
+// partition reception | discussion
+wall(604, 268, 610, 470); wall(604, 530, 610, 560); wall(604, 470, 610, 530, 2.1, H);
+// cabin
+wall(768, 365, 1075, 375); wall(768, 375, 775, 490); wall(768, 490, 775, 560, 2.1, H);
+// toilet
+wall(950, 268, 955, 310); wall(950, 310, 955, 365, 2.1, H);
+// stair partition
+wall(183, 483, 385, 490); wall(265, 490, 272, 560);
+
+function applyWalls() {
+  wallMeshes.forEach(m => {
+    const { from, to } = m.userData;
+    if (from > 0) { m.visible = wallScale === 1; return; }
+    const h = (to - from) * wallScale;
+    m.scale.y = wallScale; m.position.y = from + h / 2;
+  });
+}
+
+// ---- doors (open leaves) ----
+function door(hx, hz, len, angle, glassy = false) { doorW(X(hx), Z(hz), len, angle, glassy ? M.glass : M.door); }
+function doorW(wx, wz, len, angle, mat = M.door) {
+  const g = new THREE.Group(); g.position.set(wx, 0, wz); g.rotation.y = angle;
+  const leaf = new THREE.Mesh(new THREE.BoxGeometry(len, 2.05, 0.04), mat);
+  leaf.position.set(len / 2, 1.025, 0); leaf.castShadow = true; g.add(leaf);
+  const h = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, .14), M.steel);
+  h.position.set(len - .07, 1.0, .04); h.rotation.x = Math.PI / 2; g.add(h);
+  root.add(g);
+}
+door(183, 280, 0.95, -Math.PI / 3);              // entrance
+door(610, 530, 0.85, Math.PI / 2.6);             // reception → discussion
+door(775, 555, 0.95, Math.PI / 2.4);             // cabin door
+door(955, 362, 0.75, Math.PI / 2.2);             // toilet
+door(1090, 460, 1.2, -Math.PI / 1.4, true);      // glazed cabin door
+
+// ---- furniture builders ----
+function chair(px, py, rot) { chairW(X(px), Z(py), rot); }
+function chairW(wx, wz, rot) {
+  const g = new THREE.Group(); g.position.set(wx, 0, wz); g.rotation.y = rot;
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .42), M.steel); base.position.y = .21; g.add(base);
+  for (let i = 0; i < 5; i++) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(.3, .03, .04), M.black);
+    leg.rotation.y = i * Math.PI * 2 / 5; leg.position.y = .04; g.add(leg);
+  }
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(.48, .08, .46), M.chair); seat.position.y = .46; g.add(seat);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(.46, .55, .06), M.chair); back.position.set(0, .78, .22); back.rotation.x = -.1; g.add(back);
+  [-.25, .25].forEach(s => { const a = new THREE.Mesh(new THREE.BoxGeometry(.04, .2, .3), M.black); a.position.set(s, .6, 0); g.add(a); });
+  g.traverse(o => o.castShadow = true); root.add(g);
+}
+function table(x1, y1, x2, y2, top = M.oak, h = .75) {
+  box(x1, y1, x2, y2, .04, h - .04, top);
+  const inset = 6;
+  [[x1 + inset, y1 + inset], [x2 - inset, y1 + inset], [x1 + inset, y2 - inset], [x2 - inset, y2 - inset]]
+    .forEach(([a, b]) => box(a - 1.5, b - 1.5, a + 1.5, b + 1.5, h - .04, 0, M.steel));
+}
+function sofaBlock(x1, y1, x2, y2, backSide, mat = M.sofa) {
+  box(x1, y1, x2, y2, .42, 0, mat);
+  const t = 12;
+  const b = { n: [x1, y1, x2, y1 + t], s: [x1, y2 - t, x2, y2], w: [x1, y1, x1 + t, y2], e: [x2 - t, y1, x2, y2] }[backSide];
+  box(...b, .4, .42, mat);
+}
+function plant(px, py, s = 1) { plantW(X(px), Z(py), s); }
+function plantW(wx, wz, s = 1) {
+  const g = new THREE.Group(); g.position.set(wx, 0, wz);
+  const p = new THREE.Mesh(new THREE.CylinderGeometry(.16 * s, .12 * s, .38 * s, 20), M.pot); p.position.y = .19 * s; g.add(p);
+  for (let i = 0; i < 7; i++) {
+    const l = new THREE.Mesh(new THREE.SphereGeometry(.17 * s, 10, 8), M.leaf);
+    l.position.set((Math.random() - .5) * .25 * s, (.55 + Math.random() * .5) * s, (Math.random() - .5) * .25 * s); g.add(l);
+  }
+  g.traverse(o => o.castShadow = true); root.add(g);
+}
+function cabinet(x1, y1, x2, y2, h, mat = M.oak) {
+  box(x1, y1, x2, y2, h, 0, mat);
+  const horiz = Math.abs(x2 - x1) > Math.abs(y2 - y1);
+  const n = Math.max(2, Math.round((horiz ? x2 - x1 : y2 - y1) / 30));
+  for (let i = 1; i < n; i++) {
+    const f = i / n;
+    if (horiz) box(x1 + (x2 - x1) * f - .3, y1 - .5, x1 + (x2 - x1) * f + .3, y2 + .5, h - .04, .02, M.walnut);
+    else box(x1 - .5, y1 + (y2 - y1) * f - .3, x2 + .5, y1 + (y2 - y1) * f + .3, h - .04, .02, M.walnut);
+  }
+}
+
+// ---- Reception / lounge ----
+sofaBlock(205, 348, 265, 475, 'w', M.sofa);          // L-sofa long arm
+sofaBlock(265, 425, 362, 475, 's', M.sofa);          // L-sofa short arm
+box(205, 345, 362, 350, .02, 0, M.sofa);
+[[298, 340], [338, 340]].forEach(([a, b]) => {      // round ottomans
+  const o = new THREE.Mesh(new THREE.CylinderGeometry(.27, .27, .42, 28), M.sofa2);
+  o.position.set(X(a), .21, Z(b)); o.castShadow = true; root.add(o);
+});
+{ const t = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, .04, 40), M.stone);
+  t.scale.z = .5; t.position.set(X(315), .4, Z(385)); t.castShadow = true; root.add(t);
+  const l = new THREE.Mesh(new THREE.CylinderGeometry(.08, .12, .38), M.black); l.position.set(X(315), .19, Z(385)); root.add(l); }
+
+// ---- Conference ----
+table(448, 350, 605, 420, M.walnut);
+chair(555, 322, 0);
+[472, 525, 577].forEach(x => chair(x, 448, Math.PI));
+cabinet(415, 530, 600, 558, .9);                     // credenza along bottom wall
+cabinet(612, 530, 700, 558, .9);
+cabinet(272, 492, 385, 558, 2.1, M.white);           // storage next to stair
+plant(585, 290, 1.1);
+
+// ---- Staircase (going up) ----
+for (let i = 0; i < 7; i++) {
+  const x1 = 190 + i * 11;
+  box(x1, 492, x1 + 11, 558, .17 * (i + 1), 0, M.stone);
+}
+
+// ---- Discussion zone ----
+table(698, 398, 768, 460, M.oak);
+chair(684, 430, -Math.PI / 2); chair(742, 384, 0); chair(742, 474, Math.PI);
+cabinet(612, 270, 725, 315, 2.1, M.white);           // tall storage
+cabinet(725, 270, 948, 302, .9);                     // low cabinets
+plant(940, 320, .9);
+
+// ---- Director cabin ----
+sofaBlock(778, 378, 828, 475, 'w', M.sofa2);
+box(940, 415, 998, 555, .04, .71, M.walnut);         // main desk
+box(940, 415, 944, 555, .71, 0, M.walnut); box(994, 415, 998, 520, .71, 0, M.walnut);
+box(998, 520, 1068, 555, .75, 0, M.walnut);          // return / side unit
+{ const mon = box(950, 470, 953, 500, .35, .78, M.black); }
+chair(1022, 488, -Math.PI / 2);
+[436, 482, 530].forEach(y => chair(912, y, Math.PI / 2));
+plant(1060, 392, 1);
+// glazing on balcony door frame
+box(1077, 375, 1088, 460, .05, 2.05, M.walnut);
+
+// ---- Toilet ----
+box(955, 270, 1073, 362, 0.025, -0.02, M.tile);
+box(970, 270, 1010, 300, .85, 0, M.stone);           // vanity
+{ const b = new THREE.Mesh(new THREE.CylinderGeometry(.16, .12, .12, 24), M.white); b.position.set(X(990), .9, Z(288)); root.add(b); }
+box(1060, 308, 1073, 342, .8, 0, M.white);           // cistern
+{ const w = new THREE.Mesh(new THREE.CylinderGeometry(.2, .16, .4, 24), M.white); w.scale.x = 1.3;
+  w.position.set(X(1042), .2, Z(325)); w.castShadow = true; root.add(w); }
+
+// ---- Opt-1 dressing (same level of detail as Opt-2) ----
+sign(1.3, .34, 'Building trust since day one', opt1, X(603.5), 2.2, Z(385));   // above conference TV
+box(600, 355, 603.5, 415, .7, 1.15, M.black);                                  // conference TV
+box(240, 268, 360, 271, .7, 1.3, M.glow);                                      // backlit render over sofa
+box(450, 268, 520, 271, .45, 1.5, M.oak); box(450, 268, 520, 271, .45, 0.95, M.oak); // RERA / approvals
+box(610, 330, 613, 385, .8, 1.2, M.glow);                                      // render in discussion zone
+box(880, 375, 940, 378, .5, 1.4, M.glow);                                      // cabin artwork
+{ const s = sign(1.0, .26, 'Director', opt1, X(1074), 1.9, Z(510)); }          // behind director
+sign(.9, .2, null, opt1, X(939), .45, Z(485), false);                          // director desk front
+box(190, 268, 225, 280, .04, 1.5, M.oak);                                      // puja shelf
+{ const d = new THREE.Mesh(new THREE.SphereGeometry(.04), M.glow); d.position.set(X(207), 1.58, Z(274)); root.add(d); }
+box(185, 270, 195, 277, .08, 2.6, M.black);                                    // CCTV
+box(958, 500, 978, 528, .02, .75, M.black);                                    // laptop
+box(500, 372, 522, 388, .05, .75, M.white); box(720, 415, 740, 430, .05, .75, M.white); // files
+{ const v = new THREE.Mesh(new THREE.CylinderGeometry(.05, .04, .18, 16), M.pot); v.position.set(X(315), .51, Z(385)); root.add(v); }
+
+// ---- labels ----
+const labels = [];
+function labelW(txt, wx, wz, y = 2.0) {
+  const d = document.createElement('div'); d.className = 'lbl'; d.textContent = txt;
+  const o = new CSS2DObject(d); o.position.set(wx, y, wz); o.userData.grp = root; root.add(o); labels.push(o);
+}
+function label(txt, px, py, y = 2.0) { labelW(txt, X(px), Z(py), y); }
+const lm = (txt, x, z, y) => labelW(txt, mx(x), mz(z), y);
+label('Entrance', 175, 312, 1.4);
+label('Reception Lounge', 300, 410);
+label('Conference', 525, 385);
+label('Staircase ↑', 225, 525, 1.6);
+label('Storage', 328, 525, 2.4);
+label('Discussion', 730, 430);
+label("Director's Cabin", 920, 470);
+label('Toilet', 1010, 320);
+
+// ===== OPTION 2: public front · service buffer · private back room =====
+const opt2 = new THREE.Group(); scene.add(opt2); root = opt2;
+function sofaM(x1, z1, x2, z2, back, mat = M.sofa) {
+  bm(x1, z1, x2, z2, .42, 0, mat);
+  const t = .18, b = { n: [x1, z1, x2, z1 + t], s: [x1, z2 - t, x2, z2], w: [x1, z1, x1 + t, z2], e: [x2 - t, z1, x2, z2] }[back];
+  bm(...b, .4, .42, mat);
+}
+function tableM(x1, z1, x2, z2, top, h = .75) {
+  bm(x1, z1, x2, z2, .04, h - .04, top);
+  [[x1 + .06, z1 + .06], [x2 - .06, z1 + .06], [x1 + .06, z2 - .06], [x2 - .06, z2 - .06]]
+    .forEach(([a, b]) => bm(a - .02, b - .02, a + .02, b + .02, h - .04, 0, M.steel));
+}
+function cabinetM(x1, z1, x2, z2, h, mat = M.oak) {
+  bm(x1, z1, x2, z2, h, 0, mat);
+  const horiz = x2 - x1 > z2 - z1, L = horiz ? x2 - x1 : z2 - z1, n = Math.max(2, Math.round(L / .45));
+  for (let i = 1; i < n; i++) {
+    const f = i / n;
+    if (horiz) { const c = x1 + (x2 - x1) * f; bm(c - .005, z1 - .008, c + .005, z2 + .008, h - .04, .02, M.black); }
+    else { const c = z1 + (z2 - z1) * f; bm(x1 - .008, c - .005, x2 + .008, c + .005, h - .04, .02, M.black); }
+  }
+}
+
+// partitions
+wallM(0, 2.76, 1.15, 2.85); wallM(1.15, 2.76, 1.24, 3.785);                 // stair enclosure
+wallM(4.8, 0, 4.9, 2.8);                                                      // project wall (passage beyond)
+wallM(6.0, 0, 6.08, 1.6); wallM(6.0, 1.6, 6.2, 1.68); wallM(6.95, 1.6, 7.0, 1.68);
+wallM(6.2, 1.6, 6.95, 1.68, 2.1, H);                                          // toilet
+wallM(7.0, 0, 7.1, 2.85); wallM(7.0, 2.85, 7.1, 3.785, 2.1, H);              // acoustic wall to private room
+door(183, 280, 0.95, -Math.PI / 3);                                           // entrance
+doorW(mx(6.2), mz(1.6), .72, 0.9);                                            // toilet
+doorW(mx(7.1), mz(3.75), .9, 1.3);                                            // solid private door
+bm(11.78, 1.39, 11.84, 2.49, 2.05, 0, M.frost);                               // frosted sliding balcony door
+
+// stair
+for (let i = 0; i < 7; i++) { const a = .09 + i * .145; bm(a, 2.85, a + .145, 3.73, .17 * (i + 1), 0, M.stone); }
+
+// 1. Front office
+sofaM(1.3, 0.03, 2.95, 0.85, 'n');                                            // brokers' sofa
+bm(1.55, 1.15, 2.35, 1.6, .04, .4, M.stone); bm(1.88, 1.3, 2.02, 1.45, .4, 0, M.black);
+bm(3.3, 0.9, 4.1, 2.7, .05, .72, M.walnut);                                   // owner's desk
+bm(3.3, 0.9, 3.36, 2.7, .72, 0, M.walnut); bm(4.04, 0.9, 4.1, 2.7, .72, 0, M.walnut);
+bm(3.92, 1.55, 3.95, 2.05, .32, .78, M.black);                                // monitor
+chairW(mx(4.45), mz(1.8), Math.PI / 2);
+[1.3, 1.8, 2.3].forEach(z => chairW(mx(2.95), mz(z), -Math.PI / 2));
+bm(4.74, 1.2, 4.79, 2.4, .7, 1.15, M.black);                                  // TV
+bm(4.74, 0.2, 4.79, 1.0, 1.1, 0.9, M.glow);                                   // backlit project render
+bm(4.74, 2.45, 4.79, 2.72, .35, 1.6, M.oak); bm(4.74, 2.45, 4.79, 2.72, .35, 1.1, M.oak); // RERA / approvals
+bm(4.2, 0.02, 4.75, 0.3, .04, 1.5, M.oak);                                    // puja shelf
+{ const d = new THREE.Mesh(new THREE.SphereGeometry(.04), M.glow); d.position.set(mx(4.47), 1.58, mz(0.16)); root.add(d); }
+bm(1.32, 3.15, 1.5, 3.7, 1.4, 0, M.walnut);                                   // brochure rack
+bm(0.05, 0.05, 0.2, 0.15, .08, 2.6, M.black); bm(0.05, 2.6, 0.2, 2.7, .08, 2.6, M.black); // CCTV
+plantW(mx(0.4), mz(2.4));
+
+// 2. Service buffer
+bm(4.9, 0.05, 5.5, 1.9, .86, 0, M.white); bm(4.9, 0.05, 5.52, 1.9, .04, .86, M.stone); // pantry counter
+bm(4.9, 0.05, 5.25, 1.9, .7, 1.5, M.white);                                   // overhead cabinets
+bm(4.92, 1.95, 5.55, 2.6, 1.75, 0, M.steel);                                  // fridge
+{ const k = new THREE.Mesh(new THREE.CylinderGeometry(.07, .08, .2, 16), M.black); k.position.set(mx(5.2), 1.0, mz(0.6)); root.add(k); }
+bm(6.08, 0, 7.0, 1.6, .025, -.02, M.tile);
+bm(6.1, 0.03, 6.55, 0.5, .85, 0, M.stone);                                    // vanity
+{ const b = new THREE.Mesh(new THREE.CylinderGeometry(.15, .11, .12, 24), M.white); b.position.set(mx(6.32), .9, mz(0.27)); root.add(b);
+  const w = new THREE.Mesh(new THREE.CylinderGeometry(.2, .16, .4, 24), M.white); w.scale.z = 1.3; w.position.set(mx(6.78), .2, mz(0.45)); w.castShadow = true; root.add(w); }
+bm(6.6, 0.02, 6.96, 0.2, .8, 0, M.white);                                     // cistern
+
+// 3. Private room
+cabinetM(7.1, 0.03, 7.65, 2.75, 2.4, M.walnut);                               // records + storage wall
+bm(7.64, 1.95, 7.68, 2.5, .6, .15, M.steel);                                  // concealed safe
+// private desk – same setup as the front office, facing the door
+bm(8.3, 0.6, 9.1, 2.4, .05, .72, M.walnut);
+bm(8.3, 0.6, 8.36, 2.4, .72, 0, M.walnut); bm(9.04, 0.6, 9.1, 2.4, .72, 0, M.walnut);
+bm(8.92, 1.25, 8.95, 1.75, .32, .78, M.black);                                // monitor
+bm(8.5, 1.8, 8.75, 2.15, .02, .77, M.black);                                  // laptop
+chairW(mx(9.45), mz(1.5), Math.PI / 2);
+[1.0, 1.5, 2.0].forEach(z => chairW(mx(7.95), mz(z), -Math.PI / 2));
+bm(9.95, 0.9, 11.7, 2.85, .01, 0, M.rug);
+sofaM(10.05, 0.03, 11.65, 0.88, 'n', M.sofa2);                                // facing sofas
+sofaM(10.05, 2.9, 11.65, 3.75, 's', M.sofa2);
+bm(10.45, 1.55, 11.25, 2.2, .04, .4, M.stone); bm(10.8, 1.8, 10.9, 1.95, .4, 0, M.black);
+plantW(mx(11.5), mz(1.15), .9);
+
+// ---- Chawla Builders branding ----
+function sign(w, h, sub, parent, x, y, z, dark = true) {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w);
+  const g = c.getContext('2d');
+  g.fillStyle = dark ? '#1f2a36' : '#f4efe6'; g.fillRect(0, 0, c.width, c.height);
+  g.strokeStyle = '#c9a66b'; g.lineWidth = c.height * .05; g.strokeRect(0, 0, c.width, c.height);
+  g.fillStyle = '#c9a66b'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `700 ${c.height * (sub ? .36 : .5)}px Georgia, serif`;
+  g.fillText('CHAWLA BUILDERS', c.width / 2, c.height * (sub ? .4 : .52));
+  if (sub) { g.fillStyle = dark ? '#e9e4dc' : '#1f2a36'; g.font = `400 ${c.height * .15}px system-ui, sans-serif`; g.fillText(sub, c.width / 2, c.height * .76); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .35 }));
+  m.position.set(x, y, z); m.rotation.y = -Math.PI / 2; parent.add(m); return m;
+}
+sign(1.8, .5, 'Rohini · Delhi', scene, X(165) - .01, 2.35, mz(0.6));          // exterior, above entrance
+sign(1.4, .36, 'Building trust since day one', opt2, mx(4.73), 2.2, mz(1.8));  // project wall
+sign(.9, .2, null, opt2, mx(3.29), .45, mz(1.8), false);                        // owner's desk front
+bm(3.5, 2.0, 3.75, 2.35, .02, .77, M.black);                                    // laptop
+bm(8.7, 0.8, 8.95, 1.0, .05, .77, M.white);                                     // files on desk
+sign(.9, .2, null, opt2, mx(8.29), .45, mz(1.5), false);                       // desk front logo
+{ const v = new THREE.Mesh(new THREE.CylinderGeometry(.05, .04, .18, 16), M.pot); v.position.set(mx(10.85), .51, mz(1.87)); root.add(v); }
+
+lm('Entrance', -0.1, 0.6, 1.4);
+lm('Front Office', 2.2, 1.9);
+lm('Project Wall + TV', 4.6, 1.8, 2.4);
+lm('Staircase ↑', 0.55, 3.3, 1.6);
+lm('Pantry', 5.2, 1.0);
+lm('Toilet', 6.5, 0.8);
+lm('Passage', 5.9, 3.3, 1.2);
+lm('Records + Safe', 7.4, 1.4, 2.6);
+lm("Owner's Private Desk", 8.7, 1.5, 1.4);
+lm('Private Lounge', 10.85, 1.9);
+
+// ---- camera views ----
+const views = {
+  overview: [[-6.5, 9, 9], [0.5, 0, 0]],
+  top: [[0, 15, 0.01], [0, 0, 0]],
+};
+const optViews = {
+  1: { entry: [[X(200), 1.6, Z(315)], [X(560), 0.9, Z(400)]],
+       conf: [[X(620), 2.4, Z(300)], [X(500), 0.6, Z(410)]],
+       cabin: [[X(800), 2.0, Z(525)], [X(990), 0.7, Z(440)]] },
+  2: { entry: [[mx(0.3), 1.6, mz(0.6)], [mx(4.5), 0.9, mz(1.8)]],
+       conf: [[mx(4.3), 2.2, mz(3.4)], [mx(6.4), 0.7, mz(1.0)]],
+       cabin: [[mx(7.6), 1.9, mz(3.4)], [mx(10.6), 0.6, mz(1.6)]] },
+};
+let cur = 2, labelsOn = true;
+let anim = null;
+function go(name) {
+  const [p, t] = views[name] || optViews[cur][name];
+  anim = { p0: camera.position.clone(), t0: controls.target.clone(), p1: new THREE.Vector3(...p), t1: new THREE.Vector3(...t), k: 0 };
+  if (name === 'entry' || name === 'conf' || name === 'cabin') setWalls(1);
+}
+camera.position.set(...views.overview[0]); controls.target.set(...views.overview[1]);
+
+document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => go(b.dataset.view));
+const wBtn = document.getElementById('walls');
+function setWalls(s) { wallScale = s; applyWalls(); wBtn.textContent = s === 1 ? 'Walls: full' : 'Walls: cutaway'; }
+wBtn.onclick = () => setWalls(wallScale === 1 ? .45 : 1);
+const lBtn = document.getElementById('labels');
+const refreshLabels = () => labels.forEach(l => l.visible = labelsOn && l.userData.grp.visible);
+lBtn.onclick = () => { labelsOn = !labelsOn; refreshLabels(); lBtn.textContent = 'Labels: ' + (labelsOn ? 'on' : 'off'); };
+const info = {
+  1: "Opt-1 · Architect's test fit: lounge + conference → discussion → director's cabin",
+  2: 'Opt-2 · Public front office → pantry/toilet buffer → private dealing room (no line of sight from entrance)',
+};
+function setOpt(n) {
+  cur = n; opt1.visible = n === 1; opt2.visible = n === 2; refreshLabels();
+  document.getElementById('opt').textContent = n === 1 ? 'Show Opt-2 (proposed)' : 'Show Opt-1 (architect)';
+  document.getElementById('info').textContent = info[n];
+}
+document.getElementById('opt').onclick = () => setOpt(cur === 1 ? 2 : 1);
+setOpt(2);
+
+// ---- walkthrough tour (Opt-2) + video recording ----
+const K = [ // [pos x, y, z] → [look x, y, z] in metres
+  [[-2.8, 1.7, 0.6], [0, 2.1, 0.6]], [[-0.6, 1.6, 0.6], [2, 1.2, 1.2]], [[0.7, 1.6, 0.7], [4.7, 1.6, 1.8]],
+  [[1.2, 1.6, 2.0], [3.7, 1.0, 1.8]], [[2.2, 1.6, 3.2], [4.8, 1.6, 1.8]], [[4.2, 1.6, 3.25], [6.5, 1.4, 3.25]],
+  [[5.4, 1.6, 3.1], [5.2, 1.0, 0.8]], [[6.4, 1.6, 3.2], [7.2, 1.4, 3.3]], [[7.5, 1.6, 3.2], [8.85, 0.8, 1.2]],
+  [[8.8, 1.6, 2.5], [11, 1.0, 1.9]], [[9.6, 1.6, 2.3], [11.7, 1.2, 1.9]],
+];
+const V = ([x, y, z]) => new THREE.Vector3(mx(x), y, mz(z));
+const posC = new THREE.CatmullRomCurve3(K.map(k => V(k[0]))), lookC = new THREE.CatmullRomCurve3(K.map(k => V(k[1])));
+const TOUR_MS = 45000;
+let tour = null, recorder = null;
+function startTour(record) {
+  if (tour) return;
+  setOpt(2); setWalls(1); labels.forEach(l => l.visible = false); anim = null; controls.enabled = false;
+  tour = { t0: performance.now() };
+  if (record) {
+    const type = ['video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t));
+    const chunks = [];
+    recorder = new MediaRecorder(renderer.domElement.captureStream(30), { mimeType: type, videoBitsPerSecond: 12e6 });
+    recorder.ondataavailable = e => chunks.push(e.data);
+    recorder.onstop = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(chunks, { type }));
+      a.download = 'Chawla-Builders-Walkthrough.' + (type.includes('mp4') ? 'mp4' : 'webm'); a.click();
+    };
+    recorder.start();
+  }
+}
+function stepTour() {
+  const k = Math.min(1, (performance.now() - tour.t0) / TOUR_MS), e = k * k * (3 - 2 * k);
+  const look = lookC.getPoint(e);
+  camera.position.copy(posC.getPoint(e)); camera.lookAt(look);
+  if (k === 1) {
+    tour = null; controls.target.copy(look); controls.enabled = true; refreshLabels();
+    if (recorder) { recorder.stop(); recorder = null; }
+  }
+}
+document.getElementById('tour').onclick = () => startTour(false);
+document.getElementById('rec').onclick = () => startTour(true);
+let evening = false;
+document.getElementById('mood').onclick = e => {
+  evening = !evening; e.target.textContent = evening ? 'Day' : 'Evening';
+  sun.intensity = evening ? .25 : 2.2; hemi.intensity = evening ? .3 : 1.1;
+  warm.forEach(l => l.intensity = evening ? 3 : 0);
+  scene.background.set(evening ? 0x1d2230 : 0xe9e4dc);
+};
+applyWalls();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight); labelR.setSize(innerWidth, innerHeight);
+});
+renderer.setAnimationLoop(() => {
+  if (anim) {
+    anim.k = Math.min(1, anim.k + 0.025); const e = 1 - Math.pow(1 - anim.k, 3);
+    camera.position.lerpVectors(anim.p0, anim.p1, e); controls.target.lerpVectors(anim.t0, anim.t1, e);
+    if (anim.k === 1) anim = null;
+  }
+  if (tour) stepTour(); else controls.update();
+  renderer.render(scene, camera); labelR.render(scene, camera);
+});
+</script>
+</body>
+</html>
