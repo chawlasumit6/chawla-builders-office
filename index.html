@@ -551,6 +551,89 @@ lm('Records + Safe spine', 8.0, 0.3, 2.6);
 lm('Private Desk', 8.4, 1.8, 1.3);
 lm('Lounge', 10.6, 2.2);
 
+// ===== OPTION 4: VASTU – assumes entrance wall = EAST, top wall = NORTH, stair wall = SOUTH, balcony = WEST =====
+const opt4 = new THREE.Group(); scene.add(opt4); root = opt4;
+M.brass = new THREE.MeshStandardMaterial({ color: 0xc8a040, metalness: .8, roughness: .3 });
+M.inlay = new THREE.MeshStandardMaterial({ color: 0xefe6d2, roughness: .3 });
+// Vastu 3x3 grid on the floor (centre square = Brahmasthan)
+[3.907, 7.815].forEach(x => bm(x - .008, 0, x + .008, 3.785, .004, 0, M.brass));
+[1.262, 2.523].forEach(z => bm(0, z - .008, 11.72, z + .008, .004, 0, M.brass));
+// stair (fixed) + storage only beneath it
+for (let i = 0; i < 7; i++) { const a = .09 + i * .145; bm(a, 2.85, a + .145, 3.73, .17 * (i + 1), 0, M.stone); }
+for (let i = 2; i < 7; i++) { const a = .09 + i * .145; bm(a + .005, 2.8, a + .14, 2.85, .17 * (i + 1) - .06, 0, M.oak); }
+wallM(1.15, 2.85, 1.24, 3.785);
+doorW(mx(0), mz(0.156), .84, 0);                                              // main door opens INWARD, folds flat on north wall
+bm(11.78, 1.39, 11.84, 2.49, 2.05, 0, M.frost);                               // west balcony (frosted)
+
+// 1. Front office (East third)
+bm(1.1, 0.02, 1.75, 0.38, .9, 0, M.oak); bm(1.1, 0.02, 1.75, 0.3, .7, 1.0, M.walnut); // mandir – North-East
+bm(1.15, 0.31, 1.7, 0.33, .55, 1.08, M.glow);
+{ const d = new THREE.Mesh(new THREE.SphereGeometry(.035), M.glow); d.position.set(mx(1.42), .95, mz(0.3)); root.add(d); }
+bm(1.9, 0.02, 5.0, 0.42, .75, 0, M.walnut);                                   // display spine – North wall
+bm(2.8, 0.4, 4.0, 0.44, .7, 1.25, M.black);                                   // TV
+bm(2.0, 0.4, 2.7, 0.44, .9, 1.15, M.glow); bm(4.1, 0.4, 4.9, 0.44, .9, 1.15, M.glow);
+sign(1.2, .3, 'Building trust since day one', opt4, mx(3.4), 2.2, mz(0.43)).rotation.y = 0;
+bm(1.3, 3.3, 2.9, 3.785, .45, 0, M.walnut);                                   // broker banquette – South wall, faces North
+bm(1.32, 3.3, 2.88, 3.65, .1, .45, M.sofa); bm(1.32, 3.62, 2.88, 3.77, .4, .55, M.sofa);
+bm(3.75, 2.2, 4.4, 3.4, .06, .72, M.walnut); bm(3.75, 3.34, 4.4, 3.4, .72, 0, M.walnut); // owner desk – SW of front office
+bm(4.3, 2.55, 4.33, 3.05, .32, .78, M.black);
+sign(.9, .2, null, opt4, mx(3.74), .45, mz(2.8), false);
+chairW(mx(4.65), mz(2.8), Math.PI / 2);                                       // owner faces East, solid wall behind
+[2.5, 3.1].forEach(z => chairW(mx(3.4), mz(z), -Math.PI / 2));
+bm(0.05, 0.05, 0.2, 0.15, .08, 2.6, M.black);                                 // CCTV
+plantW(mx(4.75), mz(0.75), .9);                                               // money plant – North
+
+// 2. Centre: Brahmasthan kept open
+wallM(5.0, 0, 5.08, 1.3); wallM(5.0, 2.1, 5.08, 3.785); wallM(5.0, 1.3, 5.08, 2.1, 2.1, H);
+bm(5.09, 2.15, 5.13, 2.95, 2.05, 0, M.door);                                  // sliding door (open)
+{ const c = new THREE.Mesh(new THREE.CylinderGeometry(.65, .65, .006, 48), M.inlay); c.position.set(mx(5.99), .003, mz(1.9)); c.receiveShadow = true; root.add(c);
+  const u = new THREE.Mesh(new THREE.CylinderGeometry(.22, .12, .12, 32), M.brass); u.position.set(mx(5.99), .06, mz(1.9)); root.add(u); }  // brass urli
+cabinetM(5.15, 3.15, 6.85, 3.78, 2.1, M.white);                               // closed pantry – South side
+bm(5.08, 3.15, 6.9, 3.785, .55, 2.2, M.white);                                // loft
+wallM(6.9, 1.08, 6.98, 3.785);                                                // solid wall to private room
+bm(7.0, 0.02, 7.35, 0.35, 1.1, 0, M.steel);                                   // water dispenser – North
+
+// 3. North corridor → toilet in North-West (not visible from front, not facing pantry or mandir)
+wallM(6.9, 1.0, 8.2, 1.08); wallM(9.0, 1.0, 10.43, 1.08); wallM(8.2, 1.0, 9.0, 1.08, 2.1, H);
+bm(9.0, 0.9, 9.8, 0.94, 2.05, 0, M.door);                                     // private room sliding door (open)
+wallM(10.35, 0, 10.43, 0.1); wallM(10.35, 0.9, 10.43, 1.38); wallM(10.35, 0.1, 10.43, 0.9, 2.1, H);
+wallM(10.43, 1.3, 11.72, 1.38);
+bm(10.27, 0.5, 10.31, 1.0, 2.05, 0, M.door);                                  // toilet sliding door
+bm(10.43, 0, 11.72, 1.3, .025, -.02, M.tile);
+bm(10.5, 0.95, 10.85, 1.28, .85, 0, M.stone);                                 // basin
+{ const w = new THREE.Mesh(new THREE.CylinderGeometry(.19, .15, .35, 24), M.white); w.scale.z = 1.3;
+  w.position.set(mx(11.25), .4, mz(0.35)); root.add(w); }                    // WC on N-S axis
+bm(10.43, 0, 11.72, 1.3, .55, 2.2, M.white);                                  // loft
+
+// 4. Private room (South-West): owner in SW facing East, records + safe on South wall opening North
+cabinetM(7.0, 3.35, 9.3, 3.785, 2.1, M.walnut);
+bm(8.7, 3.31, 9.2, 3.35, .6, .15, M.steel);                                   // safe opens North (Kuber)
+bm(10.0, 2.2, 10.7, 3.6, .06, .72, M.walnut); bm(10.0, 3.54, 10.7, 3.6, .72, 0, M.walnut);
+bm(10.6, 2.65, 10.63, 3.15, .32, .78, M.black);
+sign(.9, .2, null, opt4, mx(9.99), .45, mz(2.9), false);
+chairW(mx(11.05), mz(2.9), Math.PI / 2);
+[2.55, 3.2].forEach(z => chairW(mx(9.65), mz(z), -Math.PI / 2));
+bm(11.69, 2.6, 11.72, 3.6, .7, 1.3, M.glow);                                  // mountain art behind owner
+bm(7.0, 1.4, 9.2, 3.3, .01, 0, M.rug);
+sofaM(6.99, 1.5, 7.8, 3.3, 'w', M.sofa2);
+bm(8.05, 2.0, 8.65, 2.8, .04, .4, M.stone); bm(8.3, 2.35, 8.4, 2.45, .4, 0, M.black);
+
+lm('Main door – East, opens inward', -0.1, 0.6, 1.6);
+lm('Mandir – North-East', 1.42, 0.25, 1.9);
+lm('TV + display – North wall', 3.4, 0.3, 2.5);
+lm('Owner faces East', 4.6, 2.8, 1.4);
+lm('Brokers face North', 2.1, 3.5, 1.2);
+lm('Under-stair: storage only', 0.7, 2.7, 1.1);
+lm('Brahmasthan – kept open', 6.0, 1.9, 0.6);
+lm('Closed pantry – South', 6.0, 3.45, 2.3);
+lm('Water – North', 7.17, 0.2, 1.4);
+lm('Toilet – North-West', 11.0, 0.65, 1.6);
+lm('Records + safe (opens North)', 8.0, 3.55, 2.4);
+lm('Owner – South-West, faces East', 10.8, 2.9, 1.4);
+lm('Private lounge', 7.6, 2.4, 1.2);
+lm('N ↑ (assumed)', 5.86, -0.7, 0.3);
+lm('E – entrance side', -1.2, 1.9, 0.3);
+
 // ---- camera views ----
 const views = {
   overview: [[-6.5, 9, 9], [0.5, 0, 0]],
@@ -566,8 +649,11 @@ const optViews = {
   3: { entry: [[mx(0.4), 1.6, mz(1.4)], [mx(4.6), 0.9, mz(1.8)]],
        conf: [[mx(5.6), 1.7, mz(2.6)], [mx(5.9), 0.9, mz(0.8)]],
        cabin: [[mx(6.9), 1.9, mz(2.2)], [mx(10.6), 0.6, mz(2.2)]] },
+  4: { entry: [[mx(0.4), 1.6, mz(1.2)], [mx(4.6), 0.9, mz(2.6)]],
+       conf: [[mx(5.3), 1.8, mz(1.3)], [mx(6.2), 0.6, mz(3.0)]],
+       cabin: [[mx(7.4), 1.9, mz(1.4)], [mx(10.6), 0.7, mz(2.9)]] },
 };
-let cur = 3, labelsOn = true;
+let cur = 4, labelsOn = true;
 let anim = null;
 function go(name) {
   const [p, t] = views[name] || optViews[cur][name];
@@ -587,15 +673,16 @@ const info = {
   1: "Opt-1 · Architect's test fit: lounge + conference → discussion → director's cabin",
   2: 'Opt-2 · Public front office → pantry/toilet buffer → private dealing room (no line of sight from entrance)',
   3: 'Opt-3 · Space-max: closed front office → rear service lobby (pantry, toilet, loft) → solid-walled private room; storage spine, built-in seating, sliding doors',
+  4: 'Opt-4 · Vastu: East entrance, North-East mandir, open Brahmasthan, North-West toilet, owner in South-West facing East, safe opening North',
 };
-const opts = { 1: opt1, 2: opt2, 3: opt3 };
+const opts = { 1: opt1, 2: opt2, 3: opt3, 4: opt4 };
 function setOpt(n) {
   cur = n; Object.entries(opts).forEach(([k, g]) => g.visible = +k === n); refreshLabels();
-  document.getElementById('opt').textContent = `Layout: Opt-${n}${n === 3 ? ' (space-max)' : n === 2 ? ' (proposed)' : ' (architect)'} · tap to switch`;
+  document.getElementById('opt').textContent = `Layout: Opt-${n}${n === 4 ? ' (Vastu)' : n === 3 ? ' (space-max)' : n === 2 ? ' (proposed)' : ' (architect)'} · tap to switch`;
   document.getElementById('info').textContent = info[n];
 }
-document.getElementById('opt').onclick = () => setOpt(cur === 3 ? 1 : cur + 1);
-setOpt(3);
+document.getElementById('opt').onclick = () => setOpt(cur === 4 ? 1 : cur + 1);
+setOpt(4);
 
 // ---- walkthrough tour (Opt-2) + video recording ----
 const K = [ // [pos x, y, z] → [look x, y, z] in metres
@@ -610,13 +697,19 @@ const K3 = [
   [[2.0, 1.6, 2.2], [4.65, 1.0, 1.8]], [[4.4, 1.6, 2.9], [6.0, 1.0, 2.6]], [[5.85, 1.6, 2.3], [7.5, 1.4, 1.9]],
   [[7.0, 1.6, 1.9], [8.4, 0.9, 1.8]], [[7.4, 1.6, 0.75], [9.5, 1.0, 1.5]], [[9.3, 1.6, 0.75], [11, 1.0, 2.2]], [[9.8, 1.6, 1.6], [11.7, 1.2, 1.9]],
 ];
+const K4 = [
+  [[-2.8, 1.7, 0.6], [0, 2.1, 0.6]], [[-0.5, 1.6, 0.6], [1.4, 1.3, 0.1]], [[0.9, 1.6, 1.1], [3.4, 1.6, 0.3]],
+  [[2.2, 1.6, 1.6], [4.65, 1.0, 2.8]], [[4.3, 1.6, 1.7], [6.0, 0.3, 1.9]], [[5.9, 1.6, 1.7], [6.0, 1.0, 3.5]],
+  [[6.4, 1.6, 0.55], [10.35, 1.2, 0.5]], [[8.6, 1.6, 0.55], [8.6, 1.2, 2.4]], [[8.6, 1.6, 1.5], [11, 1.0, 2.9]],
+  [[8.3, 1.7, 1.6], [10.5, 1.0, 2.6]],
+];
 const mkC = (L, i) => new THREE.CatmullRomCurve3(L.map(k => V(k[i])));
-const tourC = { 2: [mkC(K, 0), mkC(K, 1)], 3: [mkC(K3, 0), mkC(K3, 1)] };
+const tourC = { 2: [mkC(K, 0), mkC(K, 1)], 3: [mkC(K3, 0), mkC(K3, 1)], 4: [mkC(K4, 0), mkC(K4, 1)] };
 const TOUR_MS = 45000;
 let tour = null, recorder = null;
 function startTour(record) {
   if (tour) return;
-  if (cur === 1) setOpt(3);
+  if (cur === 1) setOpt(4);
   setWalls(1); labels.forEach(l => l.visible = false); anim = null; controls.enabled = false;
   tour = { t0: performance.now(), c: tourC[cur] };
   if (record) {
