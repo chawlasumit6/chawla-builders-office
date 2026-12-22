@@ -503,34 +503,32 @@ chairW(mx(4.65), mz(1.8), Math.PI / 2);
 bm(0.05, 0.05, 0.2, 0.15, .08, 2.6, M.black);                                 // CCTV
 plantW(mx(0.5), mz(2.3));
 
-// B. Service core (5.2 – 6.5 m): toilet + pantry with loft above, 1.3 m passage
-// solid wall closes the front office; one sliding door leads to the rear service lobby
-wallM(5.2, 0, 5.28, 0.6); wallM(5.2, 1.45, 5.28, 3.785); wallM(5.2, 0.6, 5.28, 1.45, 2.1, H);
-bm(5.29, 1.45, 5.33, 2.3, 2.05, 0, M.door);                                   // sliding door (open)
-// toilet – entered only from the lobby, never from the front office
-wallM(6.42, 2.43, 6.5, 3.785);
-wallM(5.28, 2.35, 5.45, 2.43); wallM(6.2, 2.35, 6.5, 2.43); wallM(5.45, 2.35, 6.2, 2.43, 2.1, H);
-bm(5.9, 2.29, 6.42, 2.33, 2.05, 0, M.door);                                   // sliding toilet door
-bm(5.28, 2.43, 6.42, 3.785, .025, -.02, M.tile);
-bm(5.3, 2.45, 5.65, 2.8, .85, 0, M.stone);                                    // compact basin
+// B. Service lobby (5.2 – 6.5 m). Doors are STAGGERED so there is no straight view from the entrance.
+// front-office wall: only opening is at the far corner (z 2.4–3.2), away from the entrance line
+wallM(5.2, 0, 5.28, 2.4); wallM(5.2, 3.2, 5.28, 3.785); wallM(5.2, 2.4, 5.28, 3.2, 2.1, H);
+bm(5.29, 1.55, 5.33, 2.35, 2.05, 0, M.door);                                  // sliding door (open)
+// toilet in the top corner – door faces the lobby only
+wallM(5.28, 1.4, 5.45, 1.48); wallM(6.2, 1.4, 6.47, 1.48); wallM(5.45, 1.4, 6.2, 1.48, 2.1, H);
+bm(5.9, 1.48, 6.42, 1.52, 2.05, 0, M.door);                                   // sliding toilet door
+bm(5.28, 0, 6.47, 1.4, .025, -.02, M.tile);
+bm(5.3, 0.03, 5.65, 0.38, .85, 0, M.stone);                                   // compact basin
 { const w = new THREE.Mesh(new THREE.CylinderGeometry(.19, .15, .35, 24), M.white); w.scale.z = 1.3;
-  w.position.set(mx(6.0), .4, mz(3.45)); root.add(w); }                      // wall-hung WC
-bm(5.3, 0.02, 6.4, 0.6, .88, 0, M.white); bm(5.3, 0.02, 6.4, 0.62, .04, .88, M.stone); // pantry along top wall
-bm(5.3, 0.02, 6.4, 0.35, .7, 1.45, M.white);
-{ const k = new THREE.Mesh(new THREE.CylinderGeometry(.07, .08, .2, 16), M.black); k.position.set(mx(5.6), 1.02, mz(0.35)); root.add(k); }
-bm(5.28, 2.43, 6.42, 3.785, .55, 2.2, M.white);                               // loft over toilet
+  w.position.set(mx(6.05), .4, mz(0.35)); root.add(w); }                     // wall-hung WC
+// concealed pantry: kitchenette behind closed tall shutters
+cabinetM(5.3, 3.15, 6.45, 3.78, 2.1, M.white);
+bm(5.28, 0, 6.47, 1.4, .55, 2.2, M.white); bm(5.28, 3.15, 6.47, 3.785, .55, 2.2, M.white); // lofts
 
-// C. Private room (6.5 – 11.72 m) behind a solid acoustic wall
-wallM(6.47, 0, 6.53, 0.6); wallM(6.47, 1.4, 6.53, 2.35); wallM(6.47, 0.6, 6.53, 1.4, 2.1, H);
-bm(6.40, 1.45, 6.44, 2.3, 2.05, 0, M.door);                                   // solid sliding door (open)
+// C. Private room (6.5 – 11.72 m) behind a solid acoustic wall; door offset from the lobby door
+wallM(6.47, 0, 6.53, 1.5); wallM(6.47, 2.3, 6.53, 3.785); wallM(6.47, 1.5, 6.53, 2.3, 2.1, H);
+bm(6.40, 2.3, 6.44, 3.1, 2.05, 0, M.door);                                    // solid sliding door (open)
 cabinetM(6.55, 0.02, 9.6, 0.45, 2.4, M.walnut);                               // records + wardrobe spine
 bm(7.8, 0.44, 8.3, 0.48, .6, .15, M.steel);                                   // concealed safe
 bm(9.6, 0.02, 11.7, 0.45, .45, 0, M.walnut);                                  // low storage spine
-bm(7.6, 1.0, 8.4, 2.6, .06, .72, M.walnut); bm(7.6, 2.54, 8.4, 2.6, .72, 0, M.walnut);
-bm(8.22, 1.5, 8.25, 2.0, .32, .78, M.black);
-sign(.9, .2, null, opt3, mx(7.59), .45, mz(1.8), false);
-chairW(mx(8.75), mz(1.8), Math.PI / 2);
-[1.6, 2.3].forEach(z => chairW(mx(7.25), mz(z), -Math.PI / 2));
+bm(8.0, 1.0, 8.8, 2.6, .06, .72, M.walnut); bm(8.0, 2.54, 8.8, 2.6, .72, 0, M.walnut);
+bm(8.62, 1.5, 8.65, 2.0, .32, .78, M.black);
+sign(.9, .2, null, opt3, mx(7.99), .45, mz(1.8), false);
+chairW(mx(9.15), mz(1.8), Math.PI / 2);
+[1.4, 2.2].forEach(z => chairW(mx(7.65), mz(z), -Math.PI / 2));
 bm(9.6, 1.3, 11.7, 3.3, .01, 0, M.rug);
 sofaM(9.8, 0.47, 11.4, 1.27, 'n', M.sofa2);
 bm(9.3, 3.3, 11.7, 3.785, .45, 0, M.walnut);                                  // built-in banquette with storage
@@ -543,14 +541,14 @@ lm('Under-stair pull-out storage', 0.7, 2.7, 1.1);
 lm('Display spine + TV', 3.2, 0.4, 2.5);
 lm('Broker banquette + mirror', 2.3, 3.5, 1.3);
 lm("Owner's Desk", 3.95, 1.8, 1.3);
-lm('Pantry', 5.85, 0.3, 1.7);
-lm('Toilet (from rear lobby)', 5.85, 3.0, 1.3);
-lm('Loft storage', 5.85, 3.1, 2.9);
-lm('Service lobby', 5.85, 1.5, 1.0);
-lm('Solid wall + sliding door', 6.5, 1.9, 2.4);
-lm('Front office ends', 5.2, 2.8, 2.4);
+lm('Concealed pantry (shutters)', 5.85, 3.45, 1.6);
+lm('Toilet (from rear lobby)', 5.85, 0.7, 1.3);
+lm('Loft storage', 5.85, 0.7, 2.9);
+lm('Service lobby', 5.85, 2.3, 1.0);
+lm('Solid wall + offset door', 6.5, 1.9, 2.4);
+lm('Front office ends', 5.2, 1.2, 2.4);
 lm('Records + Safe spine', 8.0, 0.3, 2.6);
-lm('Private Desk', 8.0, 1.8, 1.3);
+lm('Private Desk', 8.4, 1.8, 1.3);
 lm('Lounge', 10.6, 2.2);
 
 // ---- camera views ----
@@ -566,8 +564,8 @@ const optViews = {
        conf: [[mx(4.3), 2.2, mz(3.4)], [mx(6.4), 0.7, mz(1.0)]],
        cabin: [[mx(7.6), 1.9, mz(3.4)], [mx(10.6), 0.6, mz(1.6)]] },
   3: { entry: [[mx(0.4), 1.6, mz(1.4)], [mx(4.6), 0.9, mz(1.8)]],
-       conf: [[mx(5.5), 1.7, mz(1.9)], [mx(6.1), 0.9, mz(0.3)]],
-       cabin: [[mx(6.9), 1.9, mz(0.9)], [mx(10.6), 0.6, mz(2.2)]] },
+       conf: [[mx(5.6), 1.7, mz(2.6)], [mx(5.9), 0.9, mz(0.8)]],
+       cabin: [[mx(6.9), 1.9, mz(2.2)], [mx(10.6), 0.6, mz(2.2)]] },
 };
 let cur = 3, labelsOn = true;
 let anim = null;
@@ -609,8 +607,8 @@ const K = [ // [pos x, y, z] → [look x, y, z] in metres
 const V = ([x, y, z]) => new THREE.Vector3(mx(x), y, mz(z));
 const K3 = [
   [[-2.8, 1.7, 0.6], [0, 2.1, 0.6]], [[-0.6, 1.6, 0.6], [2, 1.2, 1.6]], [[0.8, 1.6, 1.4], [3.2, 1.6, 0.3]],
-  [[2.0, 1.6, 2.2], [4.65, 1.0, 1.8]], [[4.6, 1.6, 1.0], [5.85, 1.0, 0.3]], [[6.0, 1.6, 1.0], [7.5, 1.4, 1.0]],
-  [[7.2, 1.6, 0.8], [8.0, 0.9, 1.8]], [[9.2, 1.6, 1.0], [11, 1.0, 2.2]], [[9.8, 1.6, 1.6], [11.7, 1.2, 1.9]],
+  [[2.0, 1.6, 2.2], [4.65, 1.0, 1.8]], [[4.4, 1.6, 2.9], [6.0, 1.0, 2.6]], [[5.85, 1.6, 2.3], [7.5, 1.4, 1.9]],
+  [[7.0, 1.6, 1.9], [8.4, 0.9, 1.8]], [[7.4, 1.6, 0.75], [9.5, 1.0, 1.5]], [[9.3, 1.6, 0.75], [11, 1.0, 2.2]], [[9.8, 1.6, 1.6], [11.7, 1.2, 1.9]],
 ];
 const mkC = (L, i) => new THREE.CatmullRomCurve3(L.map(k => V(k[i])));
 const tourC = { 2: [mkC(K, 0), mkC(K, 1)], 3: [mkC(K3, 0), mkC(K3, 1)] };
