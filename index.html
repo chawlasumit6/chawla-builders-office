@@ -162,6 +162,7 @@ const M = {
 M.frost = new THREE.MeshStandardMaterial({ color: 0xeef3f5, transparent: true, opacity: .75, roughness: .9 });
 M.glow = new THREE.MeshStandardMaterial({ color: 0xf5e6c8, emissive: 0xffd9a0, emissiveIntensity: .7 });
 M.rug = new THREE.MeshStandardMaterial({ color: 0xb9a58a, roughness: 1 });
+M.mirror = new THREE.MeshStandardMaterial({ color: 0xdfe8ec, metalness: 1, roughness: .05 });
 
 let root = scene;   // current option group being built
 function boxW(x1, z1, x2, z2, h, y0, mat, parent = root) {
@@ -477,6 +478,76 @@ lm('Records + Safe', 7.4, 1.4, 2.6);
 lm("Owner's Private Desk", 8.7, 1.5, 1.4);
 lm('Private Lounge', 10.85, 1.9);
 
+// ===== OPTION 3: space-max – service spine, built-ins, sliding doors, loft, smart glass =====
+const opt3 = new THREE.Group(); scene.add(opt3); root = opt3;
+// stair (fixed) with pull-out storage under the high end
+for (let i = 0; i < 7; i++) { const a = .09 + i * .145; bm(a, 2.85, a + .145, 3.73, .17 * (i + 1), 0, M.stone); }
+for (let i = 2; i < 7; i++) { const a = .09 + i * .145; bm(a + .005, 2.8, a + .14, 2.85, .17 * (i + 1) - .06, 0, M.oak); }
+wallM(1.15, 2.85, 1.24, 3.785);
+doorW(mx(0), mz(0.998), .84, Math.PI / 2 + 0.9, M.glass);                    // glass door opens OUTWARD (no swing inside)
+bm(11.78, 1.39, 11.84, 2.49, 2.05, 0, M.frost);                               // sliding balcony door
+
+// A. Front office (0 – 5.2 m)
+bm(1.2, 0.02, 5.2, 0.42, .75, 0, M.walnut);                                   // display spine base (brochures, files)
+bm(2.6, 0.4, 3.8, 0.44, .7, 1.25, M.black);                                   // TV
+bm(1.4, 0.4, 2.4, 0.44, .9, 1.15, M.glow); bm(4.0, 0.4, 5.0, 0.44, .9, 1.15, M.glow); // backlit project renders
+sign(1.2, .3, 'Building trust since day one', opt3, mx(3.2), 2.2, mz(0.43)).rotation.y = 0;
+bm(1.3, 3.3, 3.4, 3.785, .45, 0, M.walnut);                                   // built-in broker banquette (drawers under)
+bm(1.32, 3.3, 3.38, 3.65, .1, .45, M.sofa); bm(1.32, 3.62, 3.38, 3.77, .4, .55, M.sofa);
+bm(1.3, 3.765, 3.4, 3.785, 1.3, 1.0, M.mirror);                               // mirror wall – visually doubles width
+bm(3.6, 1.0, 4.3, 2.6, .06, .72, M.walnut); bm(3.6, 2.54, 4.3, 2.6, .72, 0, M.walnut); // floating desk
+bm(3.95, 1.5, 3.98, 2.0, .32, .78, M.black);
+sign(.9, .2, null, opt3, mx(3.59), .45, mz(1.8), false);
+chairW(mx(4.65), mz(1.8), Math.PI / 2);
+[1.4, 2.2].forEach(z => chairW(mx(3.25), mz(z), -Math.PI / 2));
+bm(0.05, 0.05, 0.2, 0.15, .08, 2.6, M.black);                                 // CCTV
+plantW(mx(0.5), mz(2.3));
+
+// B. Service core (5.2 – 6.5 m): toilet + pantry with loft above, 1.3 m passage
+wallM(5.2, 2.35, 6.5, 2.43); wallM(6.42, 2.43, 6.5, 3.785);
+wallM(5.2, 2.43, 5.28, 2.6); wallM(5.2, 3.4, 5.28, 3.785); wallM(5.2, 2.6, 5.28, 3.4, 2.1, H);
+bm(5.12, 2.55, 5.16, 3.15, 2.05, 0, M.door);                                  // sliding toilet door
+bm(5.28, 2.43, 6.42, 3.785, .025, -.02, M.tile);
+bm(5.3, 2.45, 5.65, 2.8, .85, 0, M.stone);                                    // compact basin
+{ const w = new THREE.Mesh(new THREE.CylinderGeometry(.19, .15, .35, 24), M.white); w.scale.z = 1.3;
+  w.position.set(mx(6.0), .4, mz(3.45)); root.add(w); }                      // wall-hung WC
+bm(5.25, 1.8, 6.45, 2.35, .88, 0, M.white); bm(5.25, 1.78, 6.45, 2.35, .04, .88, M.stone); // pantry
+bm(5.25, 2.0, 6.45, 2.35, .7, 1.45, M.white);
+{ const k = new THREE.Mesh(new THREE.CylinderGeometry(.07, .08, .2, 16), M.black); k.position.set(mx(5.6), 1.02, mz(2.1)); root.add(k); }
+bm(5.2, 1.75, 6.5, 3.785, .55, 2.2, M.white);                                 // loft storage over core
+
+// C. Private room (6.5 – 11.72 m) behind smart glass (clear / opaque at a switch)
+wallM(6.47, 0, 6.53, 0.45);
+bm(6.47, 1.4, 6.53, 2.35, H, 0, M.frost);                                     // fixed smart-glass pane
+bm(6.40, 1.45, 6.44, 2.35, 2.1, 0, M.frost);                                  // sliding smart-glass door (open)
+cabinetM(6.55, 0.02, 9.6, 0.45, 2.4, M.walnut);                               // records + wardrobe spine
+bm(7.8, 0.44, 8.3, 0.48, .6, .15, M.steel);                                   // concealed safe
+bm(9.6, 0.02, 11.7, 0.45, .45, 0, M.walnut);                                  // low storage spine
+bm(7.6, 1.0, 8.4, 2.6, .06, .72, M.walnut); bm(7.6, 2.54, 8.4, 2.6, .72, 0, M.walnut);
+bm(8.22, 1.5, 8.25, 2.0, .32, .78, M.black);
+sign(.9, .2, null, opt3, mx(7.59), .45, mz(1.8), false);
+chairW(mx(8.75), mz(1.8), Math.PI / 2);
+[1.6, 2.3].forEach(z => chairW(mx(7.25), mz(z), -Math.PI / 2));
+bm(9.6, 1.3, 11.7, 3.3, .01, 0, M.rug);
+sofaM(9.8, 0.47, 11.4, 1.27, 'n', M.sofa2);
+bm(9.3, 3.3, 11.7, 3.785, .45, 0, M.walnut);                                  // built-in banquette with storage
+bm(9.32, 3.3, 11.68, 3.65, .1, .45, M.sofa2); bm(9.32, 3.62, 11.68, 3.77, .4, .55, M.sofa2);
+bm(10.1, 1.9, 11.1, 2.5, .04, .4, M.stone); bm(10.55, 2.15, 10.65, 2.25, .4, 0, M.black);
+plantW(mx(11.5), mz(1.5), .8);
+
+lm('Glass door opens outward', 0.1, 0.6, 1.5);
+lm('Under-stair pull-out storage', 0.7, 2.7, 1.1);
+lm('Display spine + TV', 3.2, 0.4, 2.5);
+lm('Broker banquette + mirror', 2.3, 3.5, 1.3);
+lm("Owner's Desk", 3.95, 1.8, 1.3);
+lm('Pantry', 5.85, 2.0, 1.7);
+lm('Toilet (sliding door)', 5.85, 3.0, 1.3);
+lm('Loft storage', 5.85, 2.8, 2.9);
+lm('Smart-glass partition', 6.5, 1.9, 2.4);
+lm('Records + Safe spine', 8.0, 0.3, 2.6);
+lm('Private Desk', 8.0, 1.8, 1.3);
+lm('Lounge', 10.6, 2.2);
+
 // ---- camera views ----
 const views = {
   overview: [[-6.5, 9, 9], [0.5, 0, 0]],
@@ -489,8 +560,11 @@ const optViews = {
   2: { entry: [[mx(0.3), 1.6, mz(0.6)], [mx(4.5), 0.9, mz(1.8)]],
        conf: [[mx(4.3), 2.2, mz(3.4)], [mx(6.4), 0.7, mz(1.0)]],
        cabin: [[mx(7.6), 1.9, mz(3.4)], [mx(10.6), 0.6, mz(1.6)]] },
+  3: { entry: [[mx(0.4), 1.6, mz(1.4)], [mx(4.6), 0.9, mz(1.8)]],
+       conf: [[mx(4.4), 2.2, mz(0.9)], [mx(6.0), 0.9, mz(2.6)]],
+       cabin: [[mx(6.9), 1.9, mz(0.9)], [mx(10.6), 0.6, mz(2.2)]] },
 };
-let cur = 2, labelsOn = true;
+let cur = 3, labelsOn = true;
 let anim = null;
 function go(name) {
   const [p, t] = views[name] || optViews[cur][name];
@@ -509,14 +583,16 @@ lBtn.onclick = () => { labelsOn = !labelsOn; refreshLabels(); lBtn.textContent =
 const info = {
   1: "Opt-1 · Architect's test fit: lounge + conference → discussion → director's cabin",
   2: 'Opt-2 · Public front office → pantry/toilet buffer → private dealing room (no line of sight from entrance)',
+  3: 'Opt-3 · Space-max: wall-to-wall storage spine, built-in seating, sliding & outward doors, loft over toilet/pantry, smart-glass private room',
 };
+const opts = { 1: opt1, 2: opt2, 3: opt3 };
 function setOpt(n) {
-  cur = n; opt1.visible = n === 1; opt2.visible = n === 2; refreshLabels();
-  document.getElementById('opt').textContent = n === 1 ? 'Show Opt-2 (proposed)' : 'Show Opt-1 (architect)';
+  cur = n; Object.entries(opts).forEach(([k, g]) => g.visible = +k === n); refreshLabels();
+  document.getElementById('opt').textContent = `Layout: Opt-${n}${n === 3 ? ' (space-max)' : n === 2 ? ' (proposed)' : ' (architect)'} · tap to switch`;
   document.getElementById('info').textContent = info[n];
 }
-document.getElementById('opt').onclick = () => setOpt(cur === 1 ? 2 : 1);
-setOpt(2);
+document.getElementById('opt').onclick = () => setOpt(cur === 3 ? 1 : cur + 1);
+setOpt(3);
 
 // ---- walkthrough tour (Opt-2) + video recording ----
 const K = [ // [pos x, y, z] → [look x, y, z] in metres
@@ -526,13 +602,20 @@ const K = [ // [pos x, y, z] → [look x, y, z] in metres
   [[8.8, 1.6, 2.5], [11, 1.0, 1.9]], [[9.6, 1.6, 2.3], [11.7, 1.2, 1.9]],
 ];
 const V = ([x, y, z]) => new THREE.Vector3(mx(x), y, mz(z));
-const posC = new THREE.CatmullRomCurve3(K.map(k => V(k[0]))), lookC = new THREE.CatmullRomCurve3(K.map(k => V(k[1])));
+const K3 = [
+  [[-2.8, 1.7, 0.6], [0, 2.1, 0.6]], [[-0.6, 1.6, 0.6], [2, 1.2, 1.6]], [[0.8, 1.6, 1.4], [3.2, 1.6, 0.3]],
+  [[2.0, 1.6, 2.2], [4.65, 1.0, 1.8]], [[4.6, 1.6, 1.0], [5.85, 1.2, 2.2]], [[6.0, 1.6, 1.0], [7.5, 1.4, 1.0]],
+  [[7.2, 1.6, 0.8], [8.0, 0.9, 1.8]], [[9.2, 1.6, 1.0], [11, 1.0, 2.2]], [[9.8, 1.6, 1.6], [11.7, 1.2, 1.9]],
+];
+const mkC = (L, i) => new THREE.CatmullRomCurve3(L.map(k => V(k[i])));
+const tourC = { 2: [mkC(K, 0), mkC(K, 1)], 3: [mkC(K3, 0), mkC(K3, 1)] };
 const TOUR_MS = 45000;
 let tour = null, recorder = null;
 function startTour(record) {
   if (tour) return;
-  setOpt(2); setWalls(1); labels.forEach(l => l.visible = false); anim = null; controls.enabled = false;
-  tour = { t0: performance.now() };
+  if (cur === 1) setOpt(3);
+  setWalls(1); labels.forEach(l => l.visible = false); anim = null; controls.enabled = false;
+  tour = { t0: performance.now(), c: tourC[cur] };
   if (record) {
     const type = ['video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t));
     const chunks = [];
@@ -548,8 +631,8 @@ function startTour(record) {
 }
 function stepTour() {
   const k = Math.min(1, (performance.now() - tour.t0) / TOUR_MS), e = k * k * (3 - 2 * k);
-  const look = lookC.getPoint(e);
-  camera.position.copy(posC.getPoint(e)); camera.lookAt(look);
+  const look = tour.c[1].getPoint(e);
+  camera.position.copy(tour.c[0].getPoint(e)); camera.lookAt(look);
   if (k === 1) {
     tour = null; controls.target.copy(look); controls.enabled = true; refreshLabels();
     if (recorder) { recorder.stop(); recorder = null; }
